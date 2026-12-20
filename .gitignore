@@ -5,3 +5,7 @@ __pycache__/
 *_output.csv
 output_test.csv
 experimente/imagini_timp/
+build/
+dist/
+modele_lpr/
+jurnal.txt

@@ -1,8 +1,11 @@
 # model_loader.py
 
+import os
+
 from ultralytics import YOLO
 
-MODEL_PATH = "yolo26s.pt"   # modelul folosit de aplicatie (se descarca automat la prima rulare)
+# modelul folosit de aplicatie, langa program (inclus si in executabil); daca lipseste, se descarca automat
+MODEL_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "yolo26s.pt")
 
 
 def load_yolo_model(model_path=MODEL_PATH):

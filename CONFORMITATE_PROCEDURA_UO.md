@@ -2,7 +2,7 @@
 
 Procedura operațională privind elaborarea lucrării de finalizare a studiilor, Universitatea din Oradea, aprobată în
 Senat la 16.12.2019. Fișierul acesta ține evidența a ceea ce cere procedura și a stării proiectului față de fiecare cerință.
-Stare la 20.11.2026.
+Stare la 20.11.2026; executabilul (PyInstaller) adăugat la 20.12.2026.
 
 ## 1. Ce trebuie hotărât de tine sau de coordonator (nu se poate rezolva din cod)
 
@@ -12,6 +12,7 @@ Stare la 20.11.2026.
 | 2 | **Sursa videoclipurilor** (`video0`, `video_test1`–`4`) | Anexa 10: nicio sursă folosită fără respectarea drepturilor de autor. În proiect nu e notat de unde provin și sub ce licență | Completezi tabelul din secțiunea 4. Clipurile fără sursă și licență clare nu ar trebui să apară în lucrare |
 | 3 | **Plăcuțele de înmatriculare din `video_test4`** | Numerele citite sunt ale unor mașini reale; apar în videoclipul adnotat, în CSV și ar apărea în figurile lucrării | De discutat cu coordonatorul dacă în figuri se maschează parțial numerele |
 | 4 | **Licența depozitului public** | Biblioteca Ultralytics (modelul YOLO) are licența AGPL-3.0, care pune condiții codului distribuit împreună cu ea. Depozitul GitHub nu are fișier de licență | De hotărât dacă adaugi o licență (AGPL-3.0 e varianta compatibilă). Nu am adăugat nimic |
+| 5 | **Executabilul dat altcuiva** (folderul `dist\DetectiaAutovehiculelor`, de ex. copiat pe calculatorul comisiei) | Conține toate componentele din secțiunea 3, copiate din `.venv`: a-l da altcuiva înseamnă a le redistribui. Pentru Ultralytics, secțiunea 6 a AGPL-3.0 (textul din pachet: `ultralytics-8.4.210.dist-info/licenses/LICENSE`) cere ca odată cu programul în formă executabilă să fie pusă la dispoziție și sursa completă. Bibliotecile NVIDIA au licențe proprietare, cu condiții de redistribuire neverificate | Folosit pe calculatorul tău, nu se pune problema. Dacă îl dai altcuiva: împreună cu sursa (depozitul GitHub), după ce hotărăști punctul 4; condițiile NVIDIA sunt de verificat |
 
 ## 2. Cerințe de redactare (pentru lucrarea scrisă)
 
@@ -39,14 +40,18 @@ trebuie prezentat în lucrare ca fiind preluat, cu trimitere bibliografică. Lic
 | Componentă | La ce e folosită | Licență |
 |---|---|---|
 | Ultralytics 8.4 (modelul `yolo26s.pt`, antrenat pe COCO; implementarea ByteTrack) | detecția și urmărirea vehiculelor | AGPL-3.0 |
-| fast-alpr 0.4, fast-plate-ocr 1.1, open-image-models 0.6 (cu modelele lor ONNX) | detecția plăcuțelor și citirea textului | MIT |
+| fast-alpr 0.4, fast-plate-ocr 1.1, open-image-models 0.6 (cu modelele lor ONNX: `yolo-v9-t-384-license-plate-end2end`, `cct-xs-v2-global-model`, păstrate în `modele_lpr/` și incluse în executabil) | detecția plăcuțelor și citirea textului | MIT |
 | OpenCV 5.0 | citire/scriere video, morfologie, flux optic Lucas-Kanade, omografii | Apache 2.0 |
 | SciPy 1.18 | optimizarea prin cele mai mici pătrate (`least_squares`), filtre | BSD |
 | NumPy 2.5 | calcul numeric | BSD |
 | PyTorch 2.15 (varianta CUDA 13.2, de la 20.11.2026), ONNX Runtime 1.32 | rularea rețelelor neuronale (YOLO pe placa video, plăcuțele pe procesor) | BSD / Apache / MIT |
-| Bibliotecile NVIDIA incluse în PyTorch CUDA: CUDA runtime, cuBLAS, cuFFT, cuRAND, cuSOLVER, cuSPARSE, NVRTC, cuDNN 9 | calculul pe placa video (RTX 3060 Ti) | licențe proprietare NVIDIA (CUDA EULA, cuDNN) – **din memorie, neverificat**: pachetul PyTorch nu conține textul lor. Nu sunt în depozit; se instalează din download.pytorch.org |
+| Bibliotecile NVIDIA incluse în PyTorch CUDA: CUDA runtime, cuBLAS, cuFFT, cuRAND, cuSOLVER, cuSPARSE, NVRTC, cuDNN 9 | calculul pe placa video (RTX 3060 Ti) | licențe proprietare NVIDIA (CUDA EULA, cuDNN) – **din memorie, neverificat**: pachetul PyTorch nu conține textul lor. Nu sunt în depozit; se instalează din download.pytorch.org. Sunt copiate și în executabil (secțiunea 1, punctul 5) |
 | CustomTkinter 5.2, Pillow 13 | interfața grafică | MIT / MIT-CMU |
 | lap 0.5 | asocierea din ByteTrack | BSD-2-Clause |
+| PyInstaller 6.22, pyinstaller-hooks-contrib 2026.11 | construirea executabilului (`DetectiaAutovehiculelor.spec`); din PyInstaller, în executabil intră doar „bootloader”-ul cu fișierele lui de încărcare și cârligele de rulare | PyInstaller: GPL-2.0-or-later cu „Bootloader Exception” (permite distribuirea executabilului rezultat fără restricții din partea fișierelor incluse în el); cârligele de rulare: Apache-2.0; restul pachetului hooks-contrib: GPL-2.0-or-later. Citite din `COPYING.txt` / `LICENSE` ale pachetelor |
+| altgraph 0.17, pefile 2024.8, pywin32-ctypes 0.2 | folosite de PyInstaller doar la construire (verificat: nu sunt în executabil) | MIT / MIT / BSD-3-Clause |
+
+Iconița aplicației (`icon.ico`) e desenată în acest proiect, din forme geometrice (cu Pillow); nu conține elemente preluate.
 
 Rețelele neuronale **nu** sunt antrenate în acest proiect: sunt modele gata antrenate, folosite ca atare.
 

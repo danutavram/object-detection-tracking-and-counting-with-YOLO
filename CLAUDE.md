@@ -43,13 +43,14 @@ de o sesiune anterioară pe o mașină cloud (Intel Xeon 2,1 GHz, 2 nuclee), nu 
 | `main.py` | rulare fără interfață pe `video0.mp4` |
 | `gui.py` | interfața CustomTkinter + fereastra de calibrare (`CalibrationWindow`) |
 | `main_tracker.py` | bucla principală: cadru → detecție+urmărire → stabilizare → numărare/viteză/roșu → adnotare → video + CSV |
-| `model_loader.py` | încarcă modelul (`MODEL_PATH = "yolo26s.pt"`) |
+| `model_loader.py` | încarcă modelul (`MODEL_PATH` = `yolo26s.pt` lângă cod, cale absolută: merge și în executabil, oricare ar fi folderul curent) |
 | `vehicle_detector.py` | `model.track(..., tracker="bytetrack.yaml", classes=[2,3,5,7], conf=0.5)` |
 | `tracker.py` | clasa `Tracker`: numărare la 7 linii (0,50–0,80 din înălțime), se folosește cea cu cele mai multe vehicule; sens din direcția de mișcare, roșu, viteze |
 | `auto_calibration.py` | geometria din marcaje: mai multe linii discontinue pe drum drept (fundal → punct de fugă → raze → liniuțe periodice → model de cameră) sau o singură linie, eventual în curbă (lanț de liniuțe); estimarea scării din casetele mașinilor |
 | `calibration.py` | clasa `Calibration`, tabelul `MARKING_STANDARDS`, identificarea automată a marcajului, calibrare automată/manuală, salvare `<video>.calib.json`, `Stabilizer`, grila de verificare, CLI |
 | `speed_estimator.py` | punct de contact cu solul → metri → regresie liniară X(t), Y(t) (2D, pentru drum în curbă); fără cadrele în care vehiculul e acoperit de cel din față; afișare doar când estimarea e stabilă |
-| `plate_reader.py` | LPR cu `fast-alpr` (detector de plăcuțe + OCR, ONNX): fiecare vehicul e citit în mai multe cadre, numărul final prin vot pe caractere; apare în etichetă și în CSV |
+| `plate_reader.py` | LPR cu `fast-alpr` (detector de plăcuțe + OCR, ONNX): fiecare vehicul e citit în mai multe cadre, numărul final prin vot pe caractere; apare în etichetă și în CSV. Modelele (`yolo-v9-t-384-license-plate-end2end`, `cct-xs-v2-global-model`, cele implicite ale fast-alpr 0.4) stau în `modele_lpr/` lângă cod (nu în git); dacă lipsesc, bibliotecile le descarcă acolo. Încărcarea din fișiere dă aceleași rezultate ca înainte, când erau încărcate după nume (82 de imagini din `video_test4`, 154 de plăcuțe: casete, texte și încrederi identice, 20.12.2026) |
+| `DetectiaAutovehiculelor.spec`, `icon.ico` | executabilul interfeței (PyInstaller), vezi „Executabilul”; iconița e desenată în proiect |
 | `red_vehicle_counter.py` | roșu în Lab, față de dominanta de culoare a cadrului, pe partea vizibilă a casetei (proporție ≥ 0,17) |
 | `video_manager.py` | deschidere video / VideoWriter |
 | `test_sistem.py`, `ground_truth.json` | test automat pe `video0.mp4`: calibrare automată + 68 de treceri adnotate manual |
@@ -69,6 +70,29 @@ videoclip (`calibration.video_background`) și începe imediat ce se alege video
 în română (`vehicle_detector.CLASS_NAMES`); detecțiile „train” (în clipuri nu e niciun tren: modelul confundă un vehicul
 mare) apar ca „vehicul mare”. Testată cu acțiuni simulate și capturi de ecran: `video_test4` cu citirea numerelor până
 la final, `video_test2` fără ea, închisă în timpul procesării, fereastra de calibrare pe `video_test3` (fără salvare).
+Fără consolă (executabilul, `pythonw`) mesajele și erorile, cu traceback, se scriu în `jurnal.txt` lângă program.
+
+## Executabilul (20.12.2026)
+
+`dist\DetectiaAutovehiculelor\DetectiaAutovehiculelor.exe` pornește interfața; din ea merge tot programul. Se construiește
+cu PyInstaller 6.22 din `DetectiaAutovehiculelor.spec`: `python -m PyInstaller DetectiaAutovehiculelor.spec --noconfirm`
+(în `.venv`; 10 min de la zero, 4 min cu folderul `build\` păstrat).
+- Folder de 3,37 GB (aproape tot PyTorch cu CUDA), care se copiază întreg. Conține Python, bibliotecile, `yolo26s.pt`,
+  modelele de plăcuțe (`modele_lpr\`) și `icon.ico`, deci nu ar trebui să aibă nevoie de Python sau de internet; nu e
+  încercat pe alt calculator. Fără placă NVIDIA, YOLO ar rula pe procesor. Cea mai lungă cale din folder are 143 de
+  caractere (licențe din `_internal\torch-*.dist-info`): copiat într-un loc scurt (ex. `D:\DetectiaAutovehiculelor`)
+  rămâne sub limita de 260 a Windows; aici, în folderul proiectului, 3 căi o depășesc (merge: `LongPathsEnabled` = 1).
+- Nu se actualizează singur: după orice modificare a codului se reconstruiește. Reconstruirea golește
+  `dist\DetectiaAutovehiculelor` (și `jurnal.txt`).
+- torchvision 0.29 își încarcă operațiile compilate (`_C_stable.pyd`) după cale, iar cârligul PyInstaller știe doar numele
+  vechi: fără `binaries=...` din `.spec`, procesarea se oprea cu „operator torchvision::nms does not exist”.
+- Testat pe acest calculator cu acțiuni simulate (click-uri, dialogul Windows de alegere a fișierului) și capturi ale
+  ferestrei, pe o copie a `video_test4` cu calibrarea ei, cu citirea numerelor pornită: CSV identic cu cel din codul sursă
+  (48 din 48 de rânduri: 48 se apropie, 1 roșu, 44 viteze 38–63 km/h, 29 de numere); videoclipul de ieșire are toate cele
+  1699 de cadre; 191 s de la PORNEȘTE; procesul apare în `nvidia-smi` (rulează pe placa video). Fereastra de calibrare și
+  calibrarea automată dau aceeași calibrare (o linie, 48 de puncte, 0,82 m, Marea Britanie 2 + 7 m); OPREȘTE salvează
+  rezultatele parțiale; fereastra se închide în sub o secundă. Pornirea: 14–18 s prima dată, câteva secunde după aceea.
+- Licențe (PyInstaller; dacă executabilul e dat altcuiva, se redistribuie toate componentele): `CONFORMITATE_PROCEDURA_UO.md`.
 
 ## Cum funcționează viteza
 
@@ -220,6 +244,7 @@ Verificări din 20.11.2026:
 ## Mediul Python (Windows)
 
 `python -m venv .venv` → `.venv\Scripts\activate` → `pip install -r requirements.txt` → `python test_sistem.py` → `python gui.py`.
+Executabilul: `pip install pyinstaller` (doar pentru construire; 6.22.3 instalat la 20.12.2026) → vezi „Executabilul”.
 
 `requirements.txt` aduce PyTorch pentru procesor. Pentru placa video (instalat pe acest calculator la 20.11.2026, ≈3 GB):
 `pip install --force-reinstall --no-deps "torch==2.15.0+cu132" "torchvision==0.29.2+cu132" --index-url https://download.pytorch.org/whl/cu132`.

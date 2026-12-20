@@ -1,10 +1,38 @@
 # gui.py
 # Interfata grafica: alegerea videoclipului, calibrarea vitezei, pornirea procesarii si afisarea rezultatelor.
+# Executabilul (DetectiaAutovehiculelor.spec) porneste tot de aici.
 
+import multiprocessing
 import os
 import subprocess
 import sys
+import tempfile
 import threading
+import time
+import traceback
+
+
+def redirect_output_to_log():
+    """
+    Fara consola (executabilul sau pythonw) sys.stdout si sys.stderr lipsesc: mesajele programului si erorile se scriu
+    atunci in jurnal.txt, langa program (sau in folderul temporar, daca acolo nu se poate scrie).
+    """
+    if sys.stdout is not None and sys.stderr is not None:
+        return
+    folder = os.path.dirname(sys.executable if getattr(sys, "frozen", False) else os.path.abspath(__file__))
+    for path in (os.path.join(folder, "jurnal.txt"), os.path.join(tempfile.gettempdir(), "jurnal_detectie.txt")):
+        try:
+            mode = "a" if os.path.isfile(path) and os.path.getsize(path) < 1_000_000 else "w"   # cel mult ~1 MB
+            log = open(path, mode, encoding="utf-8", buffering=1)
+        except OSError:
+            continue
+        log.write(f"\n===== {time.strftime('%Y-%m-%d %H:%M:%S')} =====\n")
+        sys.stdout = sys.stdout or log
+        sys.stderr = sys.stderr or log
+        return
+
+
+redirect_output_to_log()    # inaintea celorlalte importuri: si mesajele de la incarcarea bibliotecilor ajung in jurnal
 
 import tkinter as tk
 
@@ -22,6 +50,7 @@ ctk.set_default_color_theme("blue")
 
 PREVIEW_W = 720
 PREVIEW_H = 405
+ICON_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "icon.ico")   # langa program / in executabil
 
 GREEN, ORANGE, RED, YELLOW, GRAY = "#4caf50", "#ff9800", "#f44336", "#ffeb3b", "gray60"
 
@@ -53,6 +82,8 @@ class App(ctk.CTk):
         self.title("Detecția și numărarea autovehiculelor")
         self.geometry("1120x820")
         self.resizable(False, False)
+        if os.path.isfile(ICON_PATH):
+            self.iconbitmap(ICON_PATH)
 
         self._latest_update = None   # (frame, stats) - ultima pereche disponibila
         self._outcome = None         # ("done", rezultat) / ("error", mesaj) - lasat de thread-ul de procesare
@@ -321,6 +352,7 @@ class App(ctk.CTk):
             else:
                 self._outcome = ("done", result)
         except Exception as exc:
+            traceback.print_exc()           # detaliile erorii: in consola sau in jurnal.txt
             self._outcome = ("error", str(exc))
 
     def _on_frame(self, frame, stats):
@@ -454,6 +486,8 @@ class CalibrationWindow(ctk.CTkToplevel):
         self.title("Calibrarea vitezei")
         self.resizable(False, False)
         self.transient(master)           # ramane deasupra ferestrei principale
+        if os.path.isfile(ICON_PATH):    # CTkToplevel isi pune iconita proprie la 200 ms dupa creare; a noastra, dupa ea
+            self.after(250, lambda: self.iconbitmap(ICON_PATH))
         self.video_path = video_path
         self.on_saved = on_saved
         self.calibration = None      # calibrarea curenta (nesalvata)
@@ -527,6 +561,7 @@ class CalibrationWindow(ctk.CTkToplevel):
             try:
                 box["result"] = work()
             except Exception as exc:
+                traceback.print_exc()       # detaliile erorii: in consola sau in jurnal.txt
                 box["error"] = exc
 
         thread = threading.Thread(target=target, daemon=True)
@@ -679,5 +714,6 @@ class CalibrationWindow(ctk.CTkToplevel):
 
 
 if __name__ == "__main__":
+    multiprocessing.freeze_support()     # necesar in executabil daca vreo biblioteca porneste procese
     app = App()
     app.mainloop()
